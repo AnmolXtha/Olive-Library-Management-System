@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Olive Library</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+</head>
+<body>
+  <div id="auth-screen" class="auth-screen">
+    <section class="auth-art">
+      <a class="auth-brand" href="/">THE OLIVE<span>LIBRARY</span></a>
+      <div class="auth-copy">
+        <p>CURATED COLLECTIONS</p>
+        <h1>Knowledge,<br>beautifully kept.</h1>
+        <span>Discover your next great read.</span>
+      </div>
+    </section>
+    <main class="auth-panel">
+      <div class="auth-card">
+        <p class="eyebrow" id="auth-eyebrow">WELCOME BACK</p>
+        <h2 id="auth-title">Sign in to your library</h2>
+        <p class="auth-subtitle" id="auth-subtitle">Access your collection and borrowing activity.</p>
+        <form id="auth-form">
+          <label class="auth-field name-field" hidden>Full name
+            <input name="full_name" autocomplete="name" placeholder="Your full name">
+          </label>
+          <label class="auth-field">Email address
+            <input name="email" type="email" autocomplete="email" required placeholder="you@example.com">
+          </label>
+          <label class="auth-field">Password
+            <span class="password-wrap">
+              <input name="password" type="password" autocomplete="current-password" required maxlength="128" placeholder="Enter your password">
+              <button type="button" class="password-toggle" aria-label="Show password">Show</button>
+            </span>
+          </label>
+          <label class="auth-field confirm-field" hidden>Confirm password
+            <input name="confirm_password" type="password" autocomplete="new-password" minlength="12" maxlength="128" placeholder="Repeat your password">
+          </label>
+          <div class="auth-options">
+            <label><input name="remember" type="checkbox"> Remember me</label>
+            <button type="button" class="link-button" id="forgot">Forgot password?</button>
+          </div>
+          <button class="auth-submit" type="submit">Sign in</button>
+        </form>
+        <p class="auth-switch">New to the library? <button id="switch-auth" type="button">Create an account</button></p>
+      </div>
+    </main>
+  </div>
+
+  <dialog id="password-reset-modal" class="password-reset-dialog">
+    <button class="detail-close" id="password-reset-close" type="button" aria-label="Close">×</button>
+    <form id="password-reset-request-form">
+      <p class="eyebrow">ACCOUNT RECOVERY</p>
+      <h2>Reset your password</h2>
+      <p>We’ll send a one-time reset link if an active account matches your email.</p>
+      <label class="auth-field">Email address
+        <input name="email" type="email" autocomplete="email" required maxlength="254">
+      </label>
+      <button class="auth-submit" type="submit">Send reset link</button>
+    </form>
+    <form id="password-reset-complete-form" hidden>
+      <p class="eyebrow">SECURE YOUR ACCOUNT</p>
+      <h2>Choose a new password</h2>
+      <label class="auth-field">New password
+        <input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
+      </label>
+      <label class="auth-field">Confirm new password
+        <input name="confirm_password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
+      </label>
+      <button class="auth-submit" type="submit">Update password</button>
+    </form>
+  </dialog>
+
+  <div id="app" class="app-shell" hidden>
+    <aside class="sidebar">
+      <a class="brand" href="/">THE OLIVE<span>LIBRARY</span></a>
+      <nav id="main-nav">
+        <button class="nav-link active" data-page="dashboard"><span>⌂</span> Overview</button>
+        <button class="nav-link" data-page="library"><span>▦</span> Browse collection</button>
+        <button class="nav-link" data-page="digital-library"><span>▤</span> Digital books</button>
+        <button class="nav-link" data-page="loans"><span>◷</span> Borrowing</button>
+        <button class="nav-link" data-page="reservations"><span>⌑</span> Reservations</button>
+        <button class="nav-link admin-only" data-page="users" hidden><span>♙</span> Members</button>
+        <button class="nav-link admin-only" data-page="analytics" hidden><span>▤</span> Analytics</button>
+        <button class="nav-link admin-only" data-page="activity" hidden><span>≡</span> Activity log</button>
+        <button class="nav-link admin-only" data-page="scanner" hidden><span>▣</span> QR Scanner</button>
+      </nav>
+      <button class="logout" id="logout"><span>↗</span> Sign out</button>
+    </aside>
+
+    <main class="workspace">
+      <header class="topbar">
+        <button class="mobile-menu" id="mobile-menu" aria-label="Open menu">☰</button>
+        <label class="global-search">
+          <span>⌕</span>
+          <input id="global-search" type="search" placeholder="Search titles or authors">
+        </label>
+        <button class="theme-toggle" id="theme-toggle" title="Toggle theme" aria-label="Toggle dark mode">◐</button>
+        <button class="notification-button" id="notification-button" title="Notifications" aria-label="Notifications">
+          ◉<span id="unread-count" class="unread-count" hidden>0</span>
+        </button>
+        <button class="theme-toggle" id="notification-settings" title="Notification settings" aria-label="Notification settings">⚙</button>
+        <div class="profile">
+          <div><strong id="profile-name"></strong><span id="profile-role"></span></div>
+          <div class="avatar" id="profile-avatar"></div>
+        </div>
+      </header>
+
+      <section class="content" id="dashboard-page">
+        <div class="page-heading">
+          <div><p class="eyebrow">YOUR LIBRARY</p><h1 id="welcome-title">Welcome back</h1></div>
+          <button class="primary admin-only" id="add-book" hidden>+ Add book</button>
+        </div>
+        <div class="stat-grid" id="stats"></div>
+        <div class="preference-panel student-only" id="preference-panel" hidden>
+          <div><p class="eyebrow">PERSONALIZE</p><h2>My interests</h2></div>
+          <div class="preference-options" id="preference-options"></div>
+          <button class="primary" id="save-preferences">Save interests</button>
+        </div>
+        <div class="student-only" id="recommendation-sections">
+          <div class="section-heading"><div><p class="eyebrow">MATCHED TO YOU</p><h2>Recommended For You</h2></div></div>
+          <div class="book-grid" id="recommended-grid"></div>
+          <div class="section-heading"><div><p class="eyebrow">POPULAR NOW</p><h2>Trending books</h2></div></div>
+          <div class="book-grid" id="trending-grid"></div>
+        </div>
+        <div class="section-heading"><div><p class="eyebrow">DISCOVER</p><h2>Recently added</h2></div><button class="text-button" data-go="library">View collection →</button></div>
+        <div class="book-grid" id="recent-grid"></div>
+      </section>
+
+      <section class="content" id="library-page" hidden>
+        <div class="page-heading">
+          <div><p class="eyebrow">CURATED COLLECTION</p><h1>Browse books</h1></div>
+          <button class="primary admin-only" id="add-book-library" hidden>+ Add book</button>
+        </div>
+        <div class="filter-bar">
+          <label><span>Category</span><select id="category-filter"><option value="">All categories</option></select></label>
+          <label><span>Availability</span><select id="status-filter"><option value="">All books</option><option value="available">Available</option><option value="checked_out">Issued</option></select></label>
+          <label><span>Sort by</span><select id="sort-filter"><option value="title">Title</option><option value="author">Author</option><option value="year">Newest</option></select></label>
+        </div>
+        <div class="book-grid" id="library-grid"></div>
+        <div class="pagination" id="pagination"></div>
+      </section>
+
+      <section class="content" id="digital-library-page" hidden>
+        <div class="page-heading">
+          <div><p class="eyebrow">OPEN ACCESS COLLECTION</p><h1>Digital Library</h1></div>
+          <button class="primary" id="my-digital-books">My Digital Books</button>
+        </div>
+        <div class="digital-rights-note">
+          Free titles shown here are marked public domain in the United States by Project Gutenberg.
+          Copyright rules may differ in other countries. Downloads link directly to the source.
+        </div>
+        <div class="digital-view-tabs">
+          <button class="digital-tab active" data-digital-view="catalog">Browse free eBooks</button>
+          <button class="digital-tab" data-digital-view="my">My reading history</button>
+        </div>
+        <div class="filter-bar digital-filter-bar" id="digital-filter-bar">
+          <label><span>Search title, author or description</span><input id="digital-search" type="search" placeholder="Search free eBooks"></label>
+          <label><span>Category</span><select id="digital-category"><option value="">All categories</option></select></label>
+          <label><span>Sort by</span><select id="digital-sort"><option value="popular">Most downloaded</option><option value="title">Title</option><option value="recent">Recently synced</option></select></label>
+        </div>
+        <div class="digital-results-note" id="digital-results-note"></div>
+        <div class="book-grid digital-book-grid" id="digital-grid"></div>
+        <div class="pagination" id="digital-pagination"></div>
+      </section>
+
+      <section class="content" id="loans-page" hidden>
+        <div class="page-heading"><div><p class="eyebrow">ACTIVITY</p><h1 id="loans-title">Borrowing</h1></div></div>
+        <div class="table-card"><table><thead><tr><th>Book</th><th>Member</th><th>Borrowed</th><th>Due</th><th>Status</th><th></th></tr></thead><tbody id="loans-table"></tbody></table></div>
+      </section>
+
+      <section class="content" id="users-page" hidden>
+        <div class="page-heading"><div><p class="eyebrow">COMMUNITY</p><h1>Registered members</h1></div></div>
+        <div class="table-card"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Joined</th></tr></thead><tbody id="users-table"></tbody></table></div>
+      </section>
+
+      <section class="content" id="analytics-page" hidden>
+        <div class="page-heading">
+          <div><p class="eyebrow">LIBRARY INSIGHTS</p><h1>Analytics & reports</h1></div>
+          <div class="report-actions">
+            <button class="icon-action" id="export-analytics-pdf">Export PDF</button>
+            <button class="icon-action" id="export-analytics-xlsx">Export Excel</button>
+            <button class="primary" id="print-analytics">Print report</button>
+            <button class="icon-action" id="create-database-backup">Create backup</button>
+          </div>
+        </div>
+        <form class="report-filters" id="analytics-filters">
+          <label>From <input id="analytics-start" type="date" required></label>
+          <label>To <input id="analytics-end" type="date" required></label>
+          <button class="primary" type="submit">Apply dates</button>
+          <span>Summary cards show the current library snapshot; charts and activity reports use this date range.</span>
+        </form>
+        <div class="stat-grid" id="analytics-stats"></div>
+        <div class="analytics-chart-grid">
+          <article class="analytics-card"><h2>Monthly borrowing & returns</h2><div class="chart-wrap"><canvas id="monthly-chart"></canvas></div></article>
+          <article class="analytics-card"><h2>Fine collection by month</h2><div class="chart-wrap"><canvas id="fine-chart"></canvas></div></article>
+          <article class="analytics-card"><h2>Books by category</h2><div class="chart-wrap"><canvas id="category-chart"></canvas></div></article>
+        </div>
+        <div class="analytics-table-grid">
+          <article class="analytics-card"><h2>Most borrowed books</h2>
+            <div class="table-card"><table><thead><tr><th>Book</th><th>Author</th><th>Borrowings</th></tr></thead><tbody id="most-borrowed-table"></tbody></table></div>
+          </article>
+          <article class="analytics-card"><h2>Most active students</h2>
+            <div class="table-card"><table><thead><tr><th>Student</th><th>Email</th><th>Borrowings</th></tr></thead><tbody id="active-students-table"></tbody></table></div>
+          </article>
+          <article class="analytics-card"><h2>Overdue books</h2>
+            <div class="table-card"><table><thead><tr><th>Book</th><th>Student</th><th>Due</th><th>Days overdue</th></tr></thead><tbody id="overdue-table"></tbody></table></div>
+          </article>
+          <article class="analytics-card"><h2>Category inventory</h2>
+            <div class="table-card"><table><thead><tr><th>Category</th><th>Titles</th><th>Total copies</th><th>Available</th></tr></thead><tbody id="category-table"></tbody></table></div>
+          </article>
+        </div>
+      </section>
+
+      <section class="content" id="reservations-page" hidden>
+        <div class="page-heading"><div><p class="eyebrow">MY COLLECTION</p><h1>Reservations</h1></div></div>
+        <div class="table-card"><table><thead><tr><th>Book</th><th>Member</th><th>Status</th><th>Expires</th></tr></thead><tbody id="reservations-table"></tbody></table></div>
+      </section>
+
+      <section class="content" id="activity-page" hidden>
+        <div class="page-heading"><div><p class="eyebrow">AUDIT TRAIL</p><h1>Activity log</h1></div></div>
+        <div class="table-card"><table><thead><tr><th>Action</th><th>Details</th><th>Time</th></tr></thead><tbody id="activity-table"></tbody></table></div>
+      </section>
+
+      <section class="content" id="scanner-page" hidden>
+        <div class="page-heading"><div><p class="eyebrow">CAMERA WORKFLOW</p><h1>QR scanner</h1></div></div>
+        <div class="scanner-grid">
+          <div class="scanner-card">
+            <div id="qr-reader"></div>
+            <div class="scanner-actions">
+              <button class="primary" id="start-scanner">Start camera</button>
+              <button class="icon-action" id="stop-scanner">Stop</button>
+            </div>
+          </div>
+          <div class="scanner-card scan-result" id="scan-result">
+            <p class="eyebrow">SCAN RESULT</p>
+            <div id="scan-result-content"><p>Scan a book QR code or type a barcode below.</p></div>
+            <label class="manual-code">Code or barcode
+              <input id="manual-code" placeholder="OLIVE-LIBRARY:B-001 or barcode">
+            </label>
+            <button class="primary" id="resolve-code">Find book</button>
+            <label class="manual-code">Student email
+              <input id="issue-email" type="email" placeholder="student@example.com">
+            </label>
+            <div class="scanner-actions">
+              <button class="primary" id="scan-issue">Issue book</button>
+              <button class="icon-action" id="scan-return">Return book</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+    <div class="chatbot-widget">
+      <section id="chatbot-panel" class="chatbot-panel" role="dialog" aria-modal="false"
+        aria-labelledby="chatbot-title" hidden>
+        <header class="chatbot-header">
+          <div class="chatbot-avatar">OL</div>
+          <div><h2 id="chatbot-title">Library Assistant</h2><span>Ask about books or your account</span></div>
+          <button type="button" class="chatbot-close" id="chatbot-close" aria-label="Close assistant">×</button>
+        </header>
+        <div class="chatbot-messages" id="chatbot-messages" role="log" aria-live="polite">
+          <div class="chat-message assistant-message">
+            <p>Hello! I can search the catalogue, check availability, explain library rules, or look up your own borrowing details.</p>
+            <div class="chatbot-suggestions">
+              <button type="button" data-chat-suggestion="What categories are in the library?">Book categories</button>
+              <button type="button" data-chat-suggestion="How many books can I borrow?">Borrowing rules</button>
+              <button type="button" data-chat-suggestion="What is my borrowing status?">My borrowing</button>
+            </div>
+          </div>
+        </div>
+        <form class="chatbot-form" id="chatbot-form">
+          <input id="chatbot-input" name="message" maxlength="500" required
+            placeholder="Ask a library question..." aria-label="Message the library assistant">
+          <button type="submit" aria-label="Send message">Send</button>
+        </form>
+        <p class="chatbot-privacy">Private borrowing answers are limited to your account.</p>
+      </section>
+      <button type="button" id="chatbot-toggle" class="chatbot-toggle"
+        aria-controls="chatbot-panel" aria-expanded="false">
+        <span aria-hidden="true">✦</span> Ask the library
+      </button>
+    </div>
+  </div>
+
+  <dialog id="book-modal">
+    <form id="book-form">
+      <div class="modal-head"><div><p class="eyebrow">COLLECTION</p><h2 id="book-modal-title">Add a book</h2></div><button type="button" class="close-modal" aria-label="Close">×</button></div>
+      <div class="form-grid">
+        <label>Book ID<input name="book_id" required placeholder="B-005"></label>
+        <label>Publication year<input name="publication_year" type="number" min="1000" max="2100" placeholder="2026"></label>
+        <label class="span-two">Title<input name="title" required placeholder="Book title"></label>
+        <label class="span-two">Author<input name="author" required placeholder="Author name"></label>
+        <label>Category<input name="category" placeholder="Fiction"></label>
+        <label>ISBN<input name="isbn" placeholder="978..."></label>
+        <label>Publisher<input name="publisher" placeholder="Publisher"></label>
+        <label>Total copies<input name="total_copies" type="number" min="1" value="1"></label>
+        <label>Cover image<input name="cover" type="file" accept="image/jpeg,image/png,image/webp"></label>
+        <label>Cover URL or path<input name="cover_url" placeholder="https://..."></label>
+        <label>Free ebook URL<input name="ebook_url" placeholder="Only for public/free access"></label>
+        <label class="span-two">Description<textarea name="description" rows="3" placeholder="A short description"></textarea></label>
+      </div>
+      <button class="auth-submit" type="submit">Save book</button>
+    </form>
+  </dialog>
+
+  <dialog id="detail-modal"><div id="detail-content"></div></dialog>
+  <dialog id="notifications-modal">
+    <section class="notification-panel">
+      <div class="modal-head"><div><p class="eyebrow">YOUR ACCOUNT</p><h2>Notifications</h2></div>
+        <button class="close-notifications" type="button" aria-label="Close">×</button></div>
+      <div id="notification-history" class="notification-history"></div>
+      <button class="text-button" id="mark-all-read">Mark all as read</button>
+    </section>
+  </dialog>
+  <dialog id="notification-preferences-modal">
+    <form id="notification-preferences-form" class="notification-panel">
+      <div class="modal-head"><div><p class="eyebrow">EMAIL & ALERTS</p><h2>Notification settings</h2></div>
+        <button class="close-notification-preferences" type="button" aria-label="Close">×</button></div>
+      <label class="notification-option"><input name="email_enabled" type="checkbox"> Enable email notifications</label>
+      <label class="notification-option"><input name="issue_confirmation" type="checkbox"> Book issue confirmations</label>
+      <label class="notification-option"><input name="return_confirmation" type="checkbox"> Book return confirmations</label>
+      <label class="notification-option"><input name="due_reminders" type="checkbox"> Due-date reminders</label>
+      <label class="notification-option"><input name="overdue_alerts" type="checkbox"> Overdue alerts</label>
+      <label class="notification-option"><input name="reservation_alerts" type="checkbox"> Reservation availability alerts</label>
+      <button class="auth-submit" type="submit">Save notification settings</button>
+    </form>
+  </dialog>
+  <div id="toast" role="status"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
