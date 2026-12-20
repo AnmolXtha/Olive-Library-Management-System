@@ -1171,3 +1171,48 @@ document.querySelector("#chatbot-form").addEventListener("submit", async event =
 const existingDeleteAction = null;
 
 restoreSession();
+
+// Manage Profile functionality
+
+const profileDialog = document.querySelector("#profile-dialog");
+const profileForm = document.querySelector("#profile-form");
+
+document.querySelector("#manage-profile").addEventListener("click", () => {
+    document.querySelector("#edit-full-name").value = currentUser.full_name;
+    document.querySelector("#edit-email").value = currentUser.email || "";
+    document.querySelector("#edit-role").value =
+        currentUser.role === "admin" ? "Administrator" : "Member";
+
+    profileDialog.showModal();
+});
+
+document.querySelector("#cancel-profile").addEventListener("click", () => {
+    profileDialog.close();
+});
+
+profileForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const fullName = document.querySelector("#edit-full-name").value.trim();
+
+    try {
+        await api("/api/auth/me", {
+            method: "PATCH",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                full_name: fullName
+            })
+        });
+
+        currentUser = await api("/api/auth/me");
+
+        profileDialog.close();
+        await showApp();
+
+        notify("Profile updated successfully");
+    } catch (error) {
+        notify(error.message);
+    }
+});

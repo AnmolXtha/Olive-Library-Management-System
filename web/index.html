@@ -107,9 +107,16 @@
         </button>
         <button class="theme-toggle" id="notification-settings" title="Notification settings" aria-label="Notification settings">⚙</button>
         <div class="profile">
-          <div><strong id="profile-name"></strong><span id="profile-role"></span></div>
+          <div>
+              <strong id="profile-name"></strong>
+              <span id="profile-role"></span>
+              <button type="button" id="manage-profile"
+                      class="manage-profile-btn">
+                  Manage Profile
+              </button>
+          </div>
           <div class="avatar" id="profile-avatar"></div>
-        </div>
+      </div>
       </header>
 
       <section class="content" id="dashboard-page">
@@ -332,6 +339,31 @@
     </form>
   </dialog>
   <div id="toast" role="status"></div>
+  <dialog id="profile-dialog" class="profile-dialog">
+    <form id="profile-form">
+        <h2>Manage Profile</h2>
+        <p>View and update your personal information.</p>
+
+        <label for="edit-full-name">Full Name</label>
+        <input type="text" id="edit-full-name"
+               minlength="2" maxlength="100" required>
+
+        <label for="edit-email">Email Address</label>
+        <input type="email" id="edit-email" readonly>
+
+        <label for="edit-role">Account Role</label>
+        <input type="text" id="edit-role" readonly>
+
+        <div class="profile-actions">
+            <button type="button" id="cancel-profile">
+                Cancel
+            </button>
+            <button type="submit" class="primary">
+                Save Changes
+            </button>
+        </div>
+    </form>
+</dialog>
   <script src="/static/app.js"></script>
 </body>
 </html>

@@ -796,11 +796,34 @@ def confirm_password_reset(payload: PasswordResetCompleteRequest):
         )
     return {"message": "Password reset successful. Please sign in with your new password."}
 
-
 @router.get("/auth/me")
 def me(request: Request):
     return session_user(request)
 
+
+class ProfileUpdate(BaseModel):
+    full_name: str = Field(min_length=2, max_length=100)
+
+
+@router.patch("/auth/me")
+def update_profile(payload: ProfileUpdate, request: Request):
+    user = session_user(request)
+    full_name = payload.full_name.strip()
+
+    if len(full_name) < 2:
+        raise HTTPException(
+            status_code=422,
+            detail="Please enter a valid full name"
+        )
+
+    with get_connection() as connection:
+        connection.execute(
+            "UPDATE users SET full_name=? WHERE id=?",
+            (full_name, user["id"])
+        )
+        connection.commit()
+
+    return {"message": "Profile updated successfully"}
 
 @router.get("/ai/search")
 def ai_smart_search(request: Request, q: str, limit: int = 8, available_only: bool = False):
